@@ -345,11 +345,12 @@ jobs:
         env:
           NTFY_TOPIC: ${{ secrets.ntfy-topic }}
           NTFY_SERVER: ${{ inputs.ntfy-server }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message || github.event.pull_request.title || github.sha }}
         run: |
           [[ -z "$NTFY_TOPIC" ]] && exit 0
           run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           curl -fsS -H "Title: ${{ inputs.ntfy-title || inputs.app-name }}: OTA failed" -H "Tags: x" -H "Priority: high" -H "Click: $run_url" \
-            -d "OTA update on ${{ github.ref_name }} failed." "$NTFY_SERVER/$NTFY_TOPIC" || true
+            -d "OTA on ${{ github.ref_name }} failed: $(head -n1 <<<"$COMMIT_MESSAGE")" "$NTFY_SERVER/$NTFY_TOPIC" || true
 
   build-apk:
     name: Build ${{ matrix.profile }}
