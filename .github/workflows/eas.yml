@@ -18,8 +18,17 @@ on:
         type: string
       ota-label:
         description: PR label name that triggers OTA update
-        required: true
+        required: false
         type: string
+        default: "send ota"
+      skip-check-labels:
+        description: >-
+          Skip the "Check labels" job (a billed minute per run) for repos that only OTA on push, like
+          lyricsionary. OTA then runs on every non-PR event unless the commit message has `skip-ota`, and
+          no APK build runs here (labels, `build-apk`, auto-build and dispatch profiles are all off).
+        required: false
+        type: boolean
+        default: false
       apk-label:
         description: PR label name that triggers APK build
         required: false
@@ -94,6 +103,7 @@ on:
 jobs:
   check-labels:
     name: Check labels
+    if: ${{ !inputs.skip-check-labels }}
     runs-on: ${{ inputs.runner }}
     permissions:
       contents: read
@@ -271,7 +281,11 @@ jobs:
   ota-update:
     name: OTA Update
     needs: check-labels
-    if: ${{ needs.check-labels.outputs.should-send-ota-update == 'true' }}
+    if: >-
+      ${{ !cancelled() && (inputs.skip-check-labels
+        && github.event_name != 'pull_request'
+        && !contains(github.event.head_commit.message, 'skip-ota')
+        || needs.check-labels.outputs.should-send-ota-update == 'true') }}
     runs-on: ${{ inputs.runner }}
     permissions:
       contents: read
