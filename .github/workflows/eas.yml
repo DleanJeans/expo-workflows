@@ -3,6 +3,11 @@ name: EAS
 on:
   workflow_call:
     inputs:
+      runner:
+        description: Runner label for all jobs (e.g. self-hosted); default is GitHub-hosted ubuntu
+        required: false
+        type: string
+        default: "ubuntu-latest"
       app-name:
         description: App name used for APK filename and artifacts
         required: true
@@ -89,7 +94,7 @@ on:
 jobs:
   check-labels:
     name: Check labels
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner }}
     permissions:
       contents: read
       pull-requests: read
@@ -267,7 +272,7 @@ jobs:
     name: OTA Update
     needs: check-labels
     if: ${{ needs.check-labels.outputs.should-send-ota-update == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner }}
     permissions:
       contents: read
       pull-requests: write
@@ -356,7 +361,7 @@ jobs:
     name: Build ${{ matrix.profile }}
     needs: check-labels
     if: ${{ needs.check-labels.outputs.should-build-apk == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: ${{ inputs.build-timeout-minutes }}
     strategy:
       fail-fast: false
